@@ -19,8 +19,6 @@ uv pip install --prerelease=allow -e ".[test]"
 .venv/bin/pytest tests/
 ```
 
-@@TESTS@@
-
 The tests need no running OVOS and no running node. The `test` extra brings `hivescope`, `ovoscope`, `ovos-core` and a test skill for the end-to-end tests.
 
 ## Branches and releases
