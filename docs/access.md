@@ -14,8 +14,8 @@ This page limits what one client can do on the OVOS device. The plugin writes th
 `add-client` and `list-clients` show the node id of a client. Block a skill for node id 1:
 
 ```console
-$ hivemind-core blacklist-skill skill-weather.openvoiceos 1
-Blacklisted 'skill-weather.openvoiceos' for kitchen
+$ hivemind-core blacklist-skill ovos-skill-weather.openvoiceos 1
+Blacklisted 'ovos-skill-weather.openvoiceos' for kitchen
 ```
 
 The change reaches a connected client within 5 seconds, with no restart. After that, each utterance of the client reaches the bus with the skill in `blacklisted_skills` of its session. The `skill.py` of the [README](../README.md#quickstart) prints that list. The list also holds the entries that the client sends in its own session.

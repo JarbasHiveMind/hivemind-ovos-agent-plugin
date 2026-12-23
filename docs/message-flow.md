@@ -102,7 +102,7 @@ hive.query.complete
 
 ## Push a message from OVOS
 
-A component on the bus sends a message to a client with `hive.send.downstream`. This one answers each utterance with a notice to the client that said it:
+A component on the bus sends a message to a client with `hive.send.downstream`. This one answers each utterance that a client sends as a `BUS` message with a notice to that client:
 
 ```python
 from ovos_bus_client import MessageBusClient
@@ -112,6 +112,8 @@ bus = MessageBusClient()
 
 
 def push(message):
+    if "::" not in message.context.get("source", ""):  # not from a client: QUERY, local microphone
+        return
     bus.emit(Message("hive.send.downstream", {
         "peer": message.context["source"],
         "msg_type": "bus",
@@ -140,7 +142,7 @@ client.on_mycroft("mycroft.notice", lambda m: print("notice:", m.data["text"]))
 
 `escalate` is ignored. Any other type goes to `peer`. When that peer is not connected, the plugin emits `hive.client.send.error` with `error` and `peer`. With no `peer`, the message is dropped. A message with no `msg_type` raises an error and sends nothing.
 
-Read the peer id from `message.context["source"]` of a message that the client sent. Do not build it and do not store it for later. It names a connection, not a client.
+Read the peer id from `message.context["source"]` of a `BUS` message that the client sent. Do not build it and do not store it for later. It names a connection, not a client. The utterance of a `QUERY` or `CASCADE` has no `source`.
 
 A `msg_type` that is not a HiveMind type raises `ValueError`.
 
