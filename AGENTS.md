@@ -6,7 +6,7 @@ The agent protocol of hivemind-core for OpenVoiceOS. It puts client messages on 
 
 - `hivemind_ovos_agent_plugin/__init__.py`: `OVOSAgentProtocol` (bus connection, delivery to peers, `QUERY` answers).
 - `hivemind_ovos_agent_plugin/policy.py`: `OVOSAgentPolicy` and the message changes.
-- `tests/`: unit tests; `tests/e2e/` and `tests/test_e2e_policy.py` run a node in process.
+- `tests/`: unit tests; `tests/e2e/` and `tests/test_e2e_policy.py` run a node or an OVOS instance in process.
 - `docs/`: start at `docs/index.md`.
 
 ## Set up and test
@@ -25,7 +25,7 @@ uv venv && uv pip install --prerelease=allow -e ".[test]"
 - `handle_internal_mycroft` runs for every bus message. Add no blocking call and build no logger per call.
 - Other threads change `self.clients`. Iterate over a copy and read one peer with `.get()`.
 - `get_bus()` never waits. It raises `ConnectionError` when the bus of the plugin is not connected.
-- The plugin manages only a bus that it created. A bus that the caller passes stays the caller's.
+- The plugin manages only a bus that it created. A bus that the caller passes stays the caller's. A `FakeBus` counts as no bus.
 - `OVOSAgentPolicy.review` denies when the database raises. Keep it closed.
 - Add no HiveMind message type and no solver code.
 

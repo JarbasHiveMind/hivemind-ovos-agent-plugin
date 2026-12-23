@@ -7,7 +7,7 @@ verify: python3 -c 'import re,json,pathlib;t=pathlib.Path("docs/access.md").read
 see: development.md
 -->
 
-This page limits what one client can do on the OVOS device.
+This page limits what one client can do on the OVOS device. The plugin writes the block lists of a client into its session, and OVOS applies them.
 
 ## Example
 
@@ -18,19 +18,19 @@ $ hivemind-core blacklist-skill skill-weather.openvoiceos 1
 Blacklisted 'skill-weather.openvoiceos' for kitchen
 ```
 
-The next utterance of that client reaches the bus with the skill in its session. The `skill.py` of the [README](../README.md#quickstart) prints it:
-
-```text
-blacklisted_skills: ['skill-ovos-stop.openvoiceos', 'skill-weather.openvoiceos']
-```
-
-The first entry is in the session that the client sends. The node adds the second one.
+The next utterance of that client reaches the bus with the skill in `blacklisted_skills` of its session. The `skill.py` of the [README](../README.md#quickstart) prints that list. The list also holds the entries that the client sends in its own session.
 
 `allow-skill` removes the entry. `blacklist-intent` and `allow-intent` do the same for an intent.
 
 ## Message types
 
-A client sends only the message types that its credential allows. `add-client --allow <type>` sets them. A client with none is denied on every message. A client that sends `recognizer_loop:utterance` without that permission receives `hive.policy.denied` with the code `acl_disallowed_type`.
+A client sends only the message types that its credential allows. `add-client --allow <type>` sets them for a client that you add. `allow-msg` adds a type to a client that exists:
+
+```bash
+hivemind-core allow-msg recognizer_loop:utterance 1
+```
+
+A client with no type is denied on every message. A client that sends `recognizer_loop:utterance` without that permission receives `hive.policy.denied` with the code `acl_disallowed_type`. hivemind-core always does this check. You cannot remove it from the policy chain.
 
 ## The policy
 
@@ -46,9 +46,9 @@ The package registers `OVOSAgentPolicy` as `hivemind-ovos-agent-policy` in the `
 }
 ```
 
-For each message of a client the policy does this:
+The policy reviews each bus message that a client injects, and each utterance of a `QUERY` or `CASCADE`. It does this:
 
-1. It denies a client that is not an administrator and uses the session id `default`.
+1. It denies a client that is not an administrator and uses the session id `default`. hivemind-core changes that id before the chain runs, so this check is a second guard.
 2. It reads `skill_blacklist` and `intent_blacklist` of the client from the database.
 3. It adds each entry to `blacklisted_skills` or `blacklisted_intents` of the session.
 

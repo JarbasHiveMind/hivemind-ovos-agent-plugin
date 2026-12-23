@@ -11,7 +11,12 @@ This page follows a message from a client to the skills and back.
 
 ## A request
 
-hivemind-core does the inbound half. It runs the [policy chain](access.md), sets the session id, writes the peer id of the client into `source` and `peer`, and puts the message on the bus that the plugin gives it.
+hivemind-core does the inbound half, in this order:
+
+1. It sets the session id. For a client that is not an administrator, it adds a prefix for that client to the id.
+2. It runs the [policy chain](access.md).
+3. It writes the peer id of the client into `source` and `peer`. It replaces `destination` with a label of its own, so a client cannot address another peer.
+4. It puts the message on the bus that the plugin gives it.
 
 ## A reply
 
@@ -39,15 +44,19 @@ The rules of delivery:
 
 The delivery does not read the `allowed_types` of the client. That list limits only what the client sends.
 
-Audio and other binary data do not pass through this plugin. The binary protocol of hivemind-core handles them.
+Audio and other binary data do not pass through this plugin. A binary protocol plugin handles them. hivemind-core sets none by default.
 
 ## A QUERY or CASCADE
 
-hivemind-core asks the plugin for an answer with `answer_query`. The plugin checks the [policy](access.md), puts the utterance on the bus under a session id of its own and a `query_id`, and returns each `speak` with that `query_id` as one chunk. The answer ends at `ovos.utterance.handled`, or after 10 seconds with no chunk. With no chunk the node treats the query as declined and can pass it upstream.
+A `QUERY` needs the `escalate` permission, and a `CASCADE` needs the `propagate` permission. `add-client` gives a client both. The client also needs the type of the utterance in its [allowed types](access.md#message-types).
 
-The query session holds the block lists of the client. It does not hold the rest of the client's session, for example its location.
+hivemind-core runs the policy chain on the utterance and then asks the plugin for an answer with `answer_query`. The plugin runs [its own policy](access.md#the-policy) again. It puts the utterance on the bus with a session id of its own and a `query_id`. It returns each `speak` with that `query_id` as one chunk. The answer ends at `ovos.utterance.handled`, or when 10 seconds pass with no chunk.
 
-Save this as `query.py`, next to the `ask.py` of the [README](../README.md#quickstart):
+With no chunk, the node treats the query as declined. It then passes a `QUERY` to the node above it. A node with no node above it answers `hive.query.timeout`.
+
+The query session holds its session id and the block lists of the client. It does not hold the rest of the client's session, for example its location.
+
+Run the bus, `skill.py` and the node of the [README](../README.md#quickstart). Save this as `query.py`, next to `ask.py`:
 
 ```python
 import sys
@@ -114,22 +123,24 @@ bus.on("recognizer_loop:utterance", push)
 bus.run_forever()
 ```
 
-A client that listens for `mycroft.notice` with `on_mycroft` receives it:
+A client receives the notice with a handler for `mycroft.notice`:
 
-```text
-notice: the oven is ready
+```python
+client.on_mycroft("mycroft.notice", lambda m: print("notice:", m.data["text"]))
 ```
 
 | Data key | Meaning |
 | :--- | :--- |
 | `msg_type` | required; a HiveMind message type, for example `bus`, `propagate` or `broadcast` |
-| `payload` | the content; for `bus`, a serialized OVOS message |
+| `payload` | the content; for `bus`, a serialized OVOS message; for `propagate` and `broadcast`, a serialized HiveMessage such as `{"msg_type": "bus", "payload": <OVOS message>}` |
 | `peer` | the peer id to send to |
 | `site_id` | the target site, on `propagate` and `broadcast` only |
 
 `propagate` and `broadcast` go to every connected client. `escalate` is ignored. Any other type goes to `peer`. When that peer is not connected, the plugin emits `hive.client.send.error` with `error` and `peer`. With no `peer`, the message is dropped. A message with no `msg_type` raises an error and sends nothing.
 
-Read the peer id from `message.context["source"]` of a message that the client sent. Do not build it. The node does not check that the id names the client that you mean: an old id can belong to a later connection, and that connection receives the message with no error. A `msg_type` that is not a HiveMind type raises `ValueError`.
+Read the peer id from `message.context["source"]` of a message that the client sent. Do not build it and do not store it for later. It names a connection, not a client.
+
+A `msg_type` that is not a HiveMind type raises `ValueError`.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Access →](access.md)

@@ -11,7 +11,7 @@ This page sets the address of the OVOS message bus and states what a client sees
 
 ## Example
 
-`~/.config/hivemind-core/server.json`, with the values that hivemind-core writes on its first start:
+This is the `agent_protocol` block of `~/.config/hivemind-core/server.json`, with the values that hivemind-core writes on its first start:
 
 ```json
 {
@@ -35,17 +35,19 @@ The plugin registers as `hivemind-ovos-agent-plugin` in the `hivemind.agent.prot
 | :--- | :--- | :--- |
 | `host` | `127.0.0.1` | host name or address of the message bus |
 | `port` | `8181` | port of the message bus |
-| `connection_timeout` | `10` | seconds that the start waits for the bus; a value that is not a number means 10 |
+| `connection_timeout` | `10` | longest wait for the bus at start, in seconds; a value that is not a number means 10 |
 
-Under hivemind-core these keys come from `server.json` only. The plugin does not read the `websocket` section of `mycroft.conf`, because hivemind-core passes it a configuration. The plugin reads that section only when a program builds `OVOSAgentProtocol` with no `config` argument.
+Under hivemind-core the plugin takes these keys from `server.json`. It does not take them from the `websocket` section of `mycroft.conf`. The plugin reads them from that section only when a program builds `OVOSAgentProtocol` with no `config` argument.
+
+The OVOS bus client still reads `route` and `ssl` from the `websocket` section of `mycroft.conf`.
 
 ## When the bus is down
 
-The start waits `connection_timeout` seconds, logs an error and goes on. The bus client keeps trying to connect in the background. Until it connects, a client that sends a message gets `hive.policy.denied` with the code `backend_unavailable`.
+The start waits up to `connection_timeout` seconds. Then it logs an error and goes on. The bus client keeps trying to connect in the background. Until it connects, a client gets `hive.policy.denied` with the code `backend_unavailable` for a bus message or a `QUERY` that passes the policy.
 
 ## Use the class in a program
 
-A program that builds the protocol itself can give it a bus. The plugin then does not create or manage a connection.
+A program that builds the protocol itself can give it a bus. The plugin then does not create or manage a connection. A `FakeBus` is the exception: the plugin replaces it with a connection of its own.
 
 ```python
 from ovos_bus_client import MessageBusClient
@@ -68,4 +70,4 @@ True True
 `get_bus()` never waits. It raises `ConnectionError` when the bus that the plugin created is not connected. `wait_for_bus()` waits for up to `connection_timeout` seconds. `OVOSProtocol` is a second name for `OVOSAgentProtocol`.
 
 ---
-[← Index](index.md) · [Home](index.md) · [Message flow →](message-flow.md)
+[Home](index.md) · [Message flow →](message-flow.md)

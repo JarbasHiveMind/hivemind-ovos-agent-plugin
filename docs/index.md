@@ -7,7 +7,7 @@ verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(gr
 see: ../README.md
 -->
 
-The plugin connects hivemind-core to an OpenVoiceOS message bus, so the skills of one device answer every client of the node.
+The plugin connects hivemind-core to an OpenVoiceOS message bus, so the skills of one OVOS device answer the clients of the server.
 
 ## Quickstart
 
@@ -18,7 +18,7 @@ uv pip install --prerelease=allow hivemind-core
 hivemind-core listen
 ```
 
-The log names the plugin and its policy:
+The log holds these lines, among others. They name the plugin and its policy:
 
 ```text
 Agent protocol: OVOSAgentProtocol

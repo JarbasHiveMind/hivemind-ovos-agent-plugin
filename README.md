@@ -7,11 +7,11 @@ verify: python3 -c 'import re,json,pathlib;t=pathlib.Path("README.md").read_text
 see: docs/index.md
 -->
 
-`hivemind-ovos-agent-plugin` plugs into [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) and answers for it: it puts what a client sends on an [OpenVoiceOS](https://github.com/OpenVoiceOS) message bus and returns the replies to that client.
+`hivemind-ovos-agent-plugin` is an agent plugin for [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core). It connects the server to an [OpenVoiceOS](https://github.com/OpenVoiceOS) message bus. Client messages go to that bus, and each reply goes back to the client that asked.
 
 ## Install
 
-hivemind-core depends on this plugin and selects it by default.
+hivemind-core depends on this plugin and selects it by default. hivemind-core needs Python 3.11 or later.
 
 ```bash
 uv pip install --prerelease=allow hivemind-core
@@ -45,7 +45,7 @@ bus.on("recognizer_loop:utterance", answer)
 bus.run_forever()
 ```
 
-Add a client, save its identity, and start the node. `add-client` prints the access key and the password.
+Add a client, save its identity, and start the node. `add-client` prints the access key and the password. `--allow` grants the message type that the client sends. A client with no grant is denied.
 
 ```bash
 hivemind-core add-client --name kitchen --allow recognizer_loop:utterance
@@ -53,6 +53,8 @@ hivemind-client --app demo set-identity --key <access key> --password <password>
     --host ws://127.0.0.1 --port 5678
 hivemind-core listen
 ```
+
+`listen` keeps its terminal busy, so use a second terminal for the client.
 
 Save this as `ask.py`:
 
@@ -93,6 +95,7 @@ The script has its own identity, under `~/.config/hivemind/demo/`. The client al
 | [Message flow](docs/message-flow.md) | how requests and replies travel, `QUERY`, and messages that OVOS pushes to clients |
 | [Access](docs/access.md) | what a client may send, and the skill and intent block lists |
 | [Development](docs/development.md) | tests and releases |
+| [HiveMind community docs: OVOS Skills Server](https://jarbashivemind.github.io/HiveMind-community-docs/server/ovos-server/) | a server with a full OVOS install |
 
 ## License
 
