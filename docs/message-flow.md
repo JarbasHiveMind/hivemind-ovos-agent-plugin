@@ -132,11 +132,13 @@ client.on_mycroft("mycroft.notice", lambda m: print("notice:", m.data["text"]))
 | Data key | Meaning |
 | :--- | :--- |
 | `msg_type` | required; a HiveMind message type, for example `bus`, `propagate` or `broadcast` |
-| `payload` | the content; for `bus`, a serialized OVOS message; for `propagate` and `broadcast`, a serialized HiveMessage such as `{"msg_type": "bus", "payload": <OVOS message>}` |
+| `payload` | the content, as a JSON object and not a string; for `bus`, an OVOS message with `type`, `data` and `context` (`Message.as_dict`); for `propagate` and `broadcast`, a HiveMessage such as `{"msg_type": "bus", "payload": <OVOS message>}` (`HiveMessage.as_dict`) |
 | `peer` | the peer id to send to |
-| `site_id` | the target site, on `propagate` and `broadcast` only |
+| `site_id` | the target site, on `propagate` and `broadcast` only; without it no client delivers an OVOS message |
 
-`propagate` and `broadcast` go to every connected client. `escalate` is ignored. Any other type goes to `peer`. When that peer is not connected, the plugin emits `hive.client.send.error` with `error` and `peer`. With no `peer`, the message is dropped. A message with no `msg_type` raises an error and sends nothing.
+`propagate` and `broadcast` go to every connected client. A client puts the OVOS message inside on its bus only when `site_id` is equal to its own site id. For `propagate`, `hivemind-bus-client` also needs a trusted source. The envelope from this plugin names no source, so such a client does not put the OVOS message on its bus. To reach the bus of the clients on a site, use `broadcast`.
+
+`escalate` is ignored. Any other type goes to `peer`. When that peer is not connected, the plugin emits `hive.client.send.error` with `error` and `peer`. With no `peer`, the message is dropped. A message with no `msg_type` raises an error and sends nothing.
 
 Read the peer id from `message.context["source"]` of a message that the client sent. Do not build it and do not store it for later. It names a connection, not a client.
 

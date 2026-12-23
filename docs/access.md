@@ -18,7 +18,7 @@ $ hivemind-core blacklist-skill skill-weather.openvoiceos 1
 Blacklisted 'skill-weather.openvoiceos' for kitchen
 ```
 
-The next utterance of that client reaches the bus with the skill in `blacklisted_skills` of its session. The `skill.py` of the [README](../README.md#quickstart) prints that list. The list also holds the entries that the client sends in its own session.
+The change reaches a connected client within 5 seconds, with no restart. After that, each utterance of the client reaches the bus with the skill in `blacklisted_skills` of its session. The `skill.py` of the [README](../README.md#quickstart) prints that list. The list also holds the entries that the client sends in its own session.
 
 `allow-skill` removes the entry. `blacklist-intent` and `allow-intent` do the same for an intent.
 
