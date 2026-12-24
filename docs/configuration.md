@@ -1,10 +1,22 @@
 # Configuration
+<!-- agent-hint
+covers: how to point the plugin at a message bus and what it does when the bus is down
+source: hivemind_ovos_agent_plugin/__init__.py:OVOSAgentProtocol.__post_init__
+generated: no
+verify: python3 -c 'import re,json,pathlib;t=pathlib.Path("docs/configuration.md").read_text();[json.loads(b) for b in re.findall(r"^```json\n(.*?)^```",t,re.S|re.M)];[compile(b,"x","exec") for b in re.findall(r"^```python\n(.*?)^```",t,re.S|re.M)]' && grep -q connection_timeout hivemind_ovos_agent_plugin/__init__.py
+see: message-flow.md
+-->
 
-The plugin is configured by the `hivemind-core` `agent_protocol` block.
+This page sets the address of the OVOS message bus and states what a client sees when the bus is away.
+
+## Example
+
+This is the `agent_protocol` block of `~/.config/hivemind-core/server.json`, with the values that hivemind-core writes on its first start:
 
 ```json
 {
   "agent_protocol": {
+    "module": "hivemind-ovos-agent-plugin",
     "hivemind-ovos-agent-plugin": {
       "host": "127.0.0.1",
       "port": 8181
@@ -13,40 +25,49 @@ The plugin is configured by the `hivemind-core` `agent_protocol` block.
 }
 ```
 
-## Keys
+To use a bus on another machine, change `host` and `port`, then restart `hivemind-core`.
 
-| Key    | Type   | Default        | Description                                         |
-|--------|--------|----------------|-----------------------------------------------------|
-| `host` | string | `127.0.0.1`    | Hostname or IP of the OVOS messagebus.              |
-| `port` | int    | `8181`         | TCP port of the OVOS messagebus.                    |
+## Settings
 
-If no `host`/`port` are supplied, the plugin falls back to the
-`websocket` section of the global OVOS `Configuration()`, which is also the standard
-location for OVOS bus client settings. This means an OVOS install that already has
-`mycroft.conf` configured will work without any extra config in `hivemind-core`.
+The plugin registers as `hivemind-ovos-agent-plugin` in the `hivemind.agent.protocol` entry point group.
 
-## Reusing an existing bus connection
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `host` | `127.0.0.1` | host name or address of the message bus |
+| `port` | `8181` | port of the message bus |
+| `connection_timeout` | `10` | longest wait for the bus at start, in seconds; a value that is not a number means 10 |
 
-If you instantiate `OVOSAgentProtocol` programmatically and pass a non-default `bus`
-argument, the plugin will skip its own bus-client setup and use the one you supply.
-This is useful for tests and for OVOS deployments that already manage their own bus
-client lifecycle.
+Under hivemind-core the plugin takes these keys from `server.json`. It does not take them from the `websocket` section of `mycroft.conf`. The plugin reads them from that section only when a program builds `OVOSAgentProtocol` with no `config` argument.
+
+The OVOS bus client still reads `route` and `ssl` from the `websocket` section of `mycroft.conf`.
+
+## When the bus is down
+
+The start waits up to `connection_timeout` seconds. Then it logs an error and goes on. The bus client keeps trying to connect in the background. Until it connects, a client gets `hive.policy.denied` with the code `backend_unavailable` for a bus message or a `QUERY` that passes the policy.
+
+## Use the class in a program
+
+A program that builds the protocol itself can give it a bus. The plugin then does not create or manage a connection. A `FakeBus` is the exception: the plugin replaces it with a connection of its own.
 
 ```python
 from ovos_bus_client import MessageBusClient
+
 from hivemind_ovos_agent_plugin import OVOSAgentProtocol
 
-bus = MessageBusClient(host="ovos.lan", port=8181)
+bus = MessageBusClient(host="127.0.0.1", port=8181)
 bus.run_in_thread()
-bus.connected_event.wait()
+bus.connected_event.wait(10)
 
 agent = OVOSAgentProtocol(bus=bus)
+print(agent.wait_for_bus(), agent.get_bus() is bus)
+bus.close()
 ```
 
-`hivemind-core` does not currently expose a way to inject a custom bus instance; that
-path is for advanced/embedded use only.
+```text
+True True
+```
 
-## OVOS config interaction
+`get_bus()` never waits. It raises `ConnectionError` when the bus that the plugin created is not connected. `wait_for_bus()` waits for up to `connection_timeout` seconds. `OVOSProtocol` is a second name for `OVOSAgentProtocol`.
 
-When the plugin falls back to `Configuration().get("websocket", {})` it reads the
-same keys OVOS itself reads. There is no separate "hivemind" section in `mycroft.conf`.
+---
+[Home](index.md) · [Message flow →](message-flow.md)
