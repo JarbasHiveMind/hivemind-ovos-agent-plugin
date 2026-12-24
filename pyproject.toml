@@ -11,7 +11,7 @@ readme = "README.md"
 authors = [
     { name = "jarbasAi", email = "jarbasai@mailfence.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     # 2.6.5a1 clears connected_event on websocket close/error, which makes
     # get_bus() health checks authoritative before Core emits client traffic.
